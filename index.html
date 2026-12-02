@@ -473,11 +473,15 @@
             <option>Outro</option>
           </select>
         </div>
+        <div class="form-row" id="outro-curso-row" style="display:none;">
+          <label for="outroCurso">Informe qual curso deseja</label>
+          <input type="text" id="outroCurso" placeholder="Digite o nome do curso desejado">
+        </div>
         <div class="form-row">
           <label for="familiar">Convênio ou balcão?</label>
           <select id="familiar">
             <option value="">Selecione</option>
-            <option>Covênio</option>
+            <option>Convênio</option>
             <option>Balcão</option>
           </select>
         </div>
@@ -502,28 +506,52 @@
 </footer>
 
 <script>
+  // Lê os parâmetros de origem do link e preenche os campos correspondentes.
+  const parametrosURL = new URLSearchParams(window.location.search);
+  const empresaParam = parametrosURL.get('empresa');
+  const consultorParam = parametrosURL.get('consultor');
+
   document.addEventListener('DOMContentLoaded', function() {
-    const params = new URLSearchParams(window.location.search);
-    const empresaParam = params.get('empresa');
     if (empresaParam) {
       const campoEmpresa = document.getElementById('empresa');
       campoEmpresa.value = empresaParam;
       campoEmpresa.readOnly = true;
     }
+
+    // Exibe o campo de descrição somente quando "Outro" for selecionado.
+    const campoCurso = document.getElementById('curso');
+    campoCurso.addEventListener('change', function() {
+      const linhaOutro = document.getElementById('outro-curso-row');
+      const campoOutro = document.getElementById('outroCurso');
+      const selecionouOutro = campoCurso.value === 'Outro';
+
+      linhaOutro.style.display = selecionouOutro ? 'block' : 'none';
+      campoOutro.required = selecionouOutro;
+
+      if (!selecionouOutro) {
+        campoOutro.value = '';
+      }
+    });
   });
 
   function enviarFormulario() {
     const nome = document.getElementById('nome').value.trim();
     const tel = document.getElementById('telefone').value.trim();
     const curso = document.getElementById('curso').value;
+    const outroCurso = document.getElementById('outroCurso').value.trim();
 
     if (!nome) { alert('Por favor, informe seu nome completo.'); return; }
     if (!tel) { alert('Por favor, informe seu WhatsApp.'); return; }
     if (!curso) { alert('Por favor, selecione o curso de interesse.'); return; }
+    if (curso === 'Outro' && !outroCurso) {
+      alert('Por favor, informe qual curso deseja.');
+      return;
+    }
 
     const empresa = document.getElementById('empresa').value.trim();
     const familiar = document.getElementById('familiar').value;
     const email = document.getElementById('email').value.trim();
+    const consultor = consultorParam ? consultorParam.trim() : '';
 
     const msg = encodeURIComponent(
       `Olá! Vim pelo formulário do convênio EDUFOR.\n\n` +
@@ -532,13 +560,28 @@
       (email ? `E-mail: ${email}\n` : '') +
       (empresa ? `Empresa: ${empresa}\n` : '') +
       `Curso: ${curso}\n` +
-      (familiar ? `Vínculo: ${familiar}` : '')
+      (curso === 'Outro' ? `Outro curso: ${outroCurso}\n` : '') +
+      (familiar ? `Vínculo: ${familiar}\n` : '') +
+      (consultor ? `Consultor: ${consultor}` : '')
     );
+
+    const botao = document.querySelector('.form-submit');
+    botao.disabled = true;
+    botao.textContent = 'Enviando...';
 
     fetch('https://script.google.com/macros/s/AKfycbyhfrVkaK75hVDTfMIiIMDStJemnk0lUezf0tRMi3S4KZqUdfIF73-pv6wq8VzlwVZ7/exec', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ nome, telefone: tel, email, empresa, curso, familiar }),
+      body: JSON.stringify({
+        nome: nome,
+        telefone: tel,
+        email: email,
+        empresa: empresa,
+        curso: curso,
+        familiar: familiar,
+        consultor: consultor,
+        outroCurso: curso === 'Outro' ? outroCurso : ''
+      }),
       mode: 'no-cors'
     }).finally(() => {
       document.getElementById('form-content').style.display = 'none';
